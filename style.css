@@ -304,3 +304,23 @@ figure.photo img { width: 100%; height: auto; background: #e8e2d6; }
 .body > .exam-sec { width: 100%; }
 .body > table.c.wide th, .body > table.c.wide td { padding: 9px 6px; }
 .body > .exam-sec { margin: 56px auto 10px; max-width: 760px; }
+
+/* ---- alignment: one text column (760) and one wide column (1000), both centred ---- */
+.body > * { box-sizing: border-box; }
+.body > .note, .body > .formula, .body > pre.calc, .body > .photo-row, .body > .archrow,
+.body > .live, .body > table, .body > .exam-sec, .body > p, .body > ul, .body > ol, .body > h4 {
+  width: 100%; max-width: 760px; margin-left: auto; margin-right: auto; }
+.body > figure, .body > .wide, .body > table.wide, .body > .side, .body > .check {
+  width: 100%; max-width: 1000px; margin-left: auto; margin-right: auto; }
+.body h3 { max-width: 760px; width: 100%; text-align: left; text-wrap: balance; margin-left: auto; margin-right: auto; }
+.check h3, .check > * { max-width: none; }
+figure.plate, .body > figure { text-align: center; }
+.body > figure figcaption { text-align: left; max-width: 760px; margin-left: auto; margin-right: auto; }
+.photo-row { grid-template-columns: 1fr 1fr; }
+.photo-row img { width: 100%; height: auto; max-height: none; }
+@media print { .photo-row img { width: 100%; max-height: none; } }
+.body > h3:has(+ table.wide), .body > h3:has(+ table.g), .body > h4:has(+ table.wide), .body > h4:has(+ table.g) { max-width: 1000px; }
+.body > table.g { width: 100%; max-width: 1000px; margin-left: auto; margin-right: auto; }
+.body > h3:has(+ figure) { max-width: 1000px; }
+@media (max-width: 900px) { .photo-row { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .side .note.ask ul { columns: 1; } .side .note.ask { padding: 24px 20px; } }

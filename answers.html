@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SignBridge-AI · Answer key</title>
+<link rel="preload" href="fonts/gambarino.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css"></head><body>
+<header class="bar"><div class="wrap"><a class="mark" href="index.html">SignBridge-AI</a><nav aria-label="Study pages"><a href="index.html">Study guide</a><a href="answers.html" aria-current="page">Answers</a><a href="glossary.html">Glossary</a></nav>
+<a class="btn" href="pdf/SignBridge_AI_Answers.pdf" download>Download PDF</a></div></header>
+<main><section class="chapter first" id="top">
+<header class="opener"><div class="wrap"><div class="head"><h2>Answer key</h2><p class="lead">Every practice question of the seven parts, then the full 55-mark exam, with each calculation step by step.</p></div>
+<ul class="inpart"><li><span class="cap">On this page</span></li><li><a href="#part-1-the-problem-and-the-dataset">Part 1: The Problem and the Dataset</a></li><li><a href="#part-2-preprocessing-and-features">Part 2: Preprocessing and Features</a></li><li><a href="#part-3-the-model-and-ctc">Part 3: The Model and CTC</a></li><li><a href="#part-4-training-and-experiments">Part 4: Training and Experiments</a></li><li><a href="#part-5-metrics-and-results">Part 5: Metrics and Results</a></li><li><a href="#part-6-better-decoding">Part 6: Better Decoding</a></li><li><a href="#part-7-paper-comparison-theory-and-limits">Part 7: Paper Comparison, Theory and Limits</a></li><li><a href="#exam-answers">Full exam answers</a></li></ul></div></header>
+<div class="wrap body"><aside class="side"><div class="note ask"><span class="lbl">How to use the key</span><ul><li>Answer on paper first, then check.</li><li>Question IDs match the study guide: P3-Q4 is part 3, question 4; E-Q21 is exam question 21.</li><li>Every calculation was re-checked with the project’s own metrics code.</li></ul></div></aside>
+
+<h3 id="part-1-the-problem-and-the-dataset">Part 1: The Problem and the Dataset</h3>
+<div class="ans" id="a-p1-q1"><span class="id">P1-Q1</span><div><b>(b) a sequence of glosses.</b> CSLR outputs the ordered list of signs; it gives no frame boundaries and no translation.</div></div>
+<div class="ans" id="a-p1-q2"><span class="id">P1-Q2</span><div><b>False.</b> SI tests new <i>signers</i>. All 1,075 distinct test sentences also occur in training.</div></div>
+<div class="ans" id="a-p1-q3"><span class="id">P1-Q3</span><div><b>961</b>; <b>960</b>; <b>blank</b>.</div></div>
+<div class="ans" id="a-p1-q4"><span class="id">P1-Q4</span><div>The 1,500 missing videos are the <b>official SI test set</b>, which was not in the team's copy of the dataset (8,997 − 7,497 = 1,500). The team used the official SI <b>dev</b> set (1,500 videos) as its test set, so our results compare with the paper's <b>Dev</b> column.</div></div>
+<div class="ans" id="a-p1-q5"><span class="id">P1-Q5</span><div>The goal is to measure performance on <b>unseen signers</b>. With a random video-level split, videos of the same person would be in both training and validation, so the model could recognise the person's appearance and style, giving an <b>over-optimistic</b> validation WER and wrong model choices. Grouping by signer makes validation behave like the test.</div></div>
+<div class="ans" id="a-p1-q6"><span class="id">P1-Q6</span><div>Any two of: the official SI test files are missing; <b>signer 08</b> appears in both official train (488) and dev (509), so the split is not fully signer-disjoint; the README's "sentinel" last entry is actually a real sample; the SI split sums to 18 signers, not 16; two baselines share identical US results.</div></div>
+<h3 id="part-2-preprocessing-and-features">Part 2: Preprocessing and Features</h3>
+<div class="ans" id="a-p2-q1"><span class="id">P2-Q1</span><div><b>(c) the two shoulders</b> (MediaPipe points 11 and 12).</div></div>
+<div class="ans" id="a-p2-q2"><span class="id">P2-Q2</span><div><b>True.</b> Both the point offsets and the shoulder width scale with resolution, so their ratio is unchanged.</div></div>
+<div class="ans" id="a-p2-q3"><span class="id">P2-Q3</span><div><pre class="calc"><code>c = ((300+420)/2, 400) = (360, 400)      w = 420 − 300 = 120
+x′ = (390 − 360)/120 = 0.25        y′ = (250 − 400)/120 = −1.25   → (0.25, −1.25)</code></pre></div></div>
+<div class="ans" id="a-p2-q4"><span class="id">P2-Q4</span><div>(a) <b>176</b> = 87 points × 2 coordinates + 2 hand flags. (b) <b>1,280</b> = EfficientNetB0 global-average-pooled output. (c) <b>1,456</b> = 176 + 1,280.</div></div>
+<div class="ans" id="a-p2-q5"><span class="id">P2-Q5</span><div>Step = 60/30 = 2, so indices <b>0, 2, 4, …, 298</b> are kept: <b>150 frames</b>.</div></div>
+<div class="ans" id="a-p2-q6"><span class="id">P2-Q6</span><div>A missing point has no real position. Filling it in would invent data. Keeping it at exactly 0 marks it as "empty", and the two binary <b>hand-present flags</b> tell the model explicitly whether each hand exists in that frame, so it does not confuse "missing" with "a hand at the shoulder centre (0, 0)".</div></div>
+<h3 id="part-3-the-model-and-ctc">Part 3: The Model and CTC</h3>
+<div class="ans" id="a-p3-q1"><span class="id">P3-Q1</span><div><b>(a) 0.</b> The 960 glosses use indices 1–960.</div></div>
+<div class="ans" id="a-p3-q2"><span class="id">P3-Q2</span><div><b>False.</b> CTC sums over all possible alignments, so only the gloss sequence is needed.</div></div>
+<div class="ans" id="a-p3-q3"><span class="id">P3-Q3</span><div><pre class="calc"><code>_ _ X X _ Y Y _ Y Z Z _
+merge : _ X _ Y _ Y Z _
+drop _: X Y Y Z</code></pre></div></div>
+<div class="ans" id="a-p3-q4"><span class="id">P3-Q4</span><div><pre class="calc"><code>T_out = ⌈⌈130/2⌉/2⌉ = ⌈65/2⌉ = 33
+P Q Q Q R: L = 5, repeated neighbours = 2 (Q,Q and Q,Q) → needs 7 ≤ 33 → feasible
+minimum T: ⌈⌈T/2⌉/2⌉ ≥ 7 ⇔ ⌈T/2⌉ ≥ 13 ⇔ T ≥ 25</code></pre></div></div>
+<div class="ans" id="a-p3-q5"><span class="id">P3-Q5</span><div>(1) The convolutions capture <b>short local motion</b> over about 5 frames. (2) The pooling <b>shortens the sequence 4×</b>: faster training and a better length for CTC alignment (and the Transformer attends over ~40 steps instead of ~160).</div></div>
+<div class="ans" id="a-p3-q6"><span class="id">P3-Q6</span><div>For a video and its gloss sequence, CTC considers <b>every frame-level path</b> (with blanks and repeats) that collapses to that sequence, adds up their probabilities, and the loss is −log of that total. The model is rewarded for any reasonable alignment, so it learns <i>where</i> each sign is by itself; nobody has to label frames.</div></div>
+<h3 id="part-4-training-and-experiments">Part 4: Training and Experiments</h3>
+<div class="ans" id="a-p4-q1"><span class="id">P4-Q1</span><div><b>(c) 352</b> = 176 features + 176 frame differences.</div></div>
+<div class="ans" id="a-p4-q2"><span class="id">P4-Q2</span><div><b>False.</b> Only valid points are rotated, scaled and shifted; missing points stay exactly 0.</div></div>
+<div class="ans" id="a-p4-q3"><span class="id">P4-Q3</span><div>Left (140) &gt; right (35), so the left hand is dominant and the video is <b>mirrored</b>: every x becomes −x, left/right body landmarks are swapped (e.g. shoulders 11 ↔ 12), left-hand points 25–45 are swapped with right-hand points 46–66, and the two hand flags are swapped. The signer now looks right-handed.</div></div>
+<div class="ans" id="a-p4-q4"><span class="id">P4-Q4</span><div>Rotation <b>±15°</b>; scale <b>0.85–1.15</b>; shift <b>±0.1</b> shoulder widths; speed <b>0.8–1.2×</b> (applied 80% of the time).</div></div>
+<div class="ans" id="a-p4-q5"><span class="id">P4-Q5</span><div><b>Over-fitting.</b> The whole-frame ImageNet features mostly describe the signer's face, clothes and room, so the network memorised the training signers (train loss → ~0) instead of learning the signs; on new signers it fails (high validation loss). Concatenating pose did not help because the network still took the easier RGB shortcut.</div></div>
+<div class="ans" id="a-p4-q6"><span class="id">P4-Q6</span><div>Trying ideas on one fold is cheap (≈2 h per fold run). Comparing on <b>validation</b> keeps the test set unseen; choosing ideas by test WER would turn the test set into a tuning set and make the reported result optimistic.</div></div>
+<h3 id="part-5-metrics-and-results">Part 5: Metrics and Results</h3>
+<div class="ans" id="a-p5-q1"><span class="id">P5-Q1</span><div><b>(c) WER.</b></div></div>
+<div class="ans" id="a-p5-q2"><span class="id">P5-Q2</span><div><b>False.</b> Insertions are added on top: e.g. ref of 1 gloss, prediction of 3 wrong glosses → S = 1, I = 2, WER = 300%.</div></div>
+<div class="ans" id="a-p5-q3"><span class="id">P5-Q3</span><div>F1 = 2 × 0.40 × 0.50 / (0.40 + 0.50) = 0.40 / 0.90 = <b>44.44%</b>.</div></div>
+<div class="ans" id="a-p5-q4"><span class="id">P5-Q4</span><div><pre class="calc"><code>I=I ✓   WANT deleted (D)   MEDICINE=MEDICINE ✓   NOW→TODAY (S)
+C = 2  S = 1  D = 1  I = 0   N = 4
+WER = (1+1+0)/4 = 50%     P = 2/(2+1+0) = 66.67%
+R = 2/4 = 50%             F1 = 2(0.6667)(0.5)/(1.1667) = 57.14%</code></pre></div></div>
+<div class="ans" id="a-p5-q5"><span class="id">P5-Q5</span><div>Corpus WER = (2 + 0)/(2 + 8) = <b>20%</b>. Average of sentence WERs = (100% + 0%)/2 = <b>50%</b>. SER = 1/2 = <b>50%</b>. The report uses the corpus value.</div></div>
+<div class="ans" id="a-p5-q6"><span class="id">P5-Q6</span><div>BiLSTM + aug: mostly <b>substitutions</b> (34.01%) with 21.12% deletions, precision 55.25%. Transformer + aug: almost only <b>deletions</b> (45.29%), very few substitutions (5.99%), precision <b>86.15%</b>, recall 48.72%. The Transformer is right when it speaks, but too often stays silent.</div></div>
+<h3 id="part-6-better-decoding">Part 6: Better Decoding</h3>
+<div class="ans" id="a-p6-q1"><span class="id">P6-Q1</span><div><b>(b) deletions.</b> (Deletions fell 45.29 → 26.85, while S and I rose a little.)</div></div>
+<div class="ans" id="a-p6-q2"><span class="id">P6-Q2</span><div><b>False.</b> It is applied at decoding time only; b is a decoding hyper-parameter tuned on validation.</div></div>
+<div class="ans" id="a-p6-q3"><span class="id">P6-Q3</span><div><pre class="calc"><code>ln 0.50 = −0.693     ln 0.15 = −1.897     gap = 1.204
+need −0.693 − b &lt; −1.897  ⇔  b &gt; 1.204  → smallest grid value b = 1.25</code></pre></div></div>
+<div class="ans" id="a-p6-q4"><span class="id">P6-Q4</span><div><pre class="calc"><code>seen pair  : (20 + 0.1)/(100 + 0.1×961) = 20.1/196.1 = 0.1025
+unseen pair: (0 + 0.1)/196.1 = 0.00051   (small, but never zero — that is the point of smoothing)</code></pre></div></div>
+<div class="ans" id="a-p6-q5"><span class="id">P6-Q5</span><div>Averaging flattens each model's spikes, so the blank wins more often. For the <b>Transformer</b> the main problem was deletions, and its spikes are only partly misaligned, so subtracting b = 2.00 lifted the averaged spikes back above the blank: 53.52 → <b>38.50</b>. The <b>BiLSTM</b>'s errors are substitutions (not fixable by a penalty) and its spikes were already high, so the penalty mainly added <b>insertions</b>: 57.24 → 63.87.</div></div>
+<div class="ans" id="a-p6-q6"><span class="id">P6-Q6</span><div>(1) Under SI, <b>every test sentence also appears in training</b>, so a gloss LM trained on training sentences is strongly favoured; the gain would be much smaller on unseen sentences. (2) It is a <b>10-model ensemble</b>, while the paper reports single models; and the decision to ensemble cannot be validated on held-out data. The like-for-like number is <b>36.63</b> (no LM).</div></div>
+<h3 id="part-7-paper-comparison-theory-and-limits">Part 7: Paper Comparison, Theory and Limits</h3>
+<div class="ans" id="a-p7-q1"><span class="id">P7-Q1</span><div><b>(b) CorrNet+, 40.10</b> (RGB).</div></div>
+<div class="ans" id="a-p7-q2"><span class="id">P7-Q2</span><div><b>True.</b> Self-attention compares every pair of steps: O(T²·d) (plus O(T·d²) for the projections and FFN).</div></div>
+<div class="ans" id="a-p7-q3"><span class="id">P7-Q3</span><div>(1) The <b>convolutional front end</b> already supplies locality and shortens the sequence 4× (attention works on about 40 steps). (2) <b>Heavy augmentation</b> enlarges the effective data, compensating for the Transformer's weak inductive bias.</div></div>
+<div class="ans" id="a-p7-q4"><span class="id">P7-Q4</span><div>On the same 1,500 SI Dev videos, without a language model, our 10-model pose Transformer ensemble scores 36.63 WER vs CorrNet+'s 40.10, i.e. 3.5 points better; but it is an ensemble vs a single model, and our best single model without LM (42.07) is 2 points behind. CorrNet+ trains end-to-end on RGB frames with a 48 GB GPU; ours uses pose features on a 6 GB GPU. Fair summary: our pose ensemble matches or slightly beats the paper's best RGB model at a fraction of its compute. With the LM (27.25) we are lower still, but that gain is favoured by the protocol.</div></div>
+<div class="ans" id="a-p7-q5"><span class="id">P7-Q5</span><div>Any three, e.g.: <b>hand-crop CNN</b> fine-tuned end-to-end (keeps hand shape, removes the appearance shortcut); <b>signer-adversarial training / per-signer normalisation / keypoint dropout</b> (closes the 15–20 point unseen-signer gap; simulates missing hands); <b>neural or larger LMs and ROVER</b> (better decoding, sequence-level ensembling of different architectures); <b>gloss-to-Arabic translation</b> and the Unseen-Sentences protocol (real sentences, honest LM evaluation); <b>TensorFlow Lite on the phone</b> (deployment).</div></div>
+<!-- ============ EXAM ============ -->
+<h3 id="exam-answers">Full exam answers</h3>
+<h4 class="exam-sec">Section A: Multiple choice (10 × 1)</h4>
+<table class="c wide">
+<tr><th>E-Q1</th><th>E-Q2</th><th>E-Q3</th><th>E-Q4</th><th>E-Q5</th><th>E-Q6</th><th>E-Q7</th><th>E-Q8</th><th>E-Q9</th><th>E-Q10</th></tr>
+<tr><td>(b) CSLR</td><td>(b)</td><td>(b) shoulder width</td><td>(b) 4</td><td>(b) A A B</td><td>(c) Transformer</td><td>(b) C/N</td><td>(c) deletions</td><td>(d) 86</td><td>(a)</td></tr>
+</table>
+<p class="small">E-Q5: A _ A A _ _ B → merge repeats → A _ A _ B → drop blanks → A A B (the blank keeps the two A's apart). E-Q2: "mostly" new signers because signer 08 is seen. E-Q9: exactly 85.86.</p>
+
+<h4 class="exam-sec">Section B: True / False (5 × 1)</h4>
+<div class="ans" id="a-e-q11"><span class="id">E-Q11</span><div><b>False.</b> Signer 08 appears in both official train and dev.</div></div>
+<div class="ans" id="a-e-q12"><span class="id">E-Q12</span><div><b>False.</b> Fusion reached 83.40 validation WER vs 21.25 for pose alone on fold 0.</div></div>
+<div class="ans" id="a-e-q13"><span class="id">E-Q13</span><div><b>False.</b> b was chosen on each fold's validation set (ensemble: median of the fold values) and the test set was decoded once.</div></div>
+<div class="ans" id="a-e-q14"><span class="id">E-Q14</span><div><b>False.</b> EfficientNetB0 was frozen (ImageNet weights); only the temporal model was trained.</div></div>
+<div class="ans" id="a-e-q15"><span class="id">E-Q15</span><div><b>True.</b> 21.25, 37.63, 31.93, 31.79, 51.61 — the best on every fold (mean 34.84).</div></div>
+<h4 class="exam-sec">Section C: Short answer (5 × 3)</h4>
+<div class="ans" id="a-e-q16"><span class="id">E-Q16</span><div>[1] CSLR data gives only the gloss sequence, no frame boundaries, and output length varies; CTC sums the probability of all frame-level alignments that produce the label, so no frame labels are needed. [1] The <b>blank</b> is an extra symbol meaning "no new gloss here"; it fills the frames between glosses and separates repeated glosses. [1] Decoding: take the argmax per step, <b>merge repeated symbols, then remove blanks</b>.</div></div>
+<div class="ans" id="a-e-q17"><span class="id">E-Q17</span><div>[1] <b>Pose augmentation</b>: rotation ±15°, scale 0.85–1.15, shift ±0.1, speed 0.8–1.2×. [1] <b>Velocity</b>: frame differences appended (176 → 352). <b>Canonical hand</b>: left-dominant videos mirrored so every signer appears right-handed. [1] They removed the baseline's <b>over-fitting</b> (train/val loss gap): fold-0 val 43.03 → 22.93; test 70.77 → 57.45.</div></div>
+<div class="ans" id="a-e-q18"><span class="id">E-Q18</span><div>[1] A frozen ImageNet descriptor of the whole frame mostly encodes the signer's <b>appearance and background</b>; the hand is a small part of the frame. [1] So the model memorised training signers: train loss → ~0, validation loss rose (RGB runs stopped early; no regularisation fixed it). [1] In fusion the network still preferred the easier RGB shortcut, so fusion (83.40 val) was far worse than pose alone (21.25).</div></div>
+<div class="ans" id="a-e-q19"><span class="id">E-Q19</span><div>[1] Each CTC model outputs a gloss as a 1–2 frame spike among blanks, and different models place spikes on different frames. [1] Averaging halves each spike while the surrounding blanks stay high, so the blank wins → deletions (BiLSTM + Transformer: 85.86 WER, 85.55% deletions). [1] The blank penalty subtracts b from the blank log-prob so the reduced spikes win again; within one architecture this works (5 Transformers: 53.52 → 38.50).</div></div>
+<div class="ans" id="a-e-q20"><span class="id">E-Q20</span><div>[1] Fold 1 holds out signers 08 and 19, so it is the only fold whose training data has <b>no signer 08</b>. [1] Signer 08 makes up about a third of the test set (509 of 1,500), and the other folds have seen this signer. [1] This independently confirms the audit finding that the official SI split is not signer-disjoint (seen signer 41.0 WER vs unseen 56.4–60.8).</div></div>
+<h4 class="exam-sec">Section D: Problems (25 marks)</h4>
+<div class="ans" id="a-e-q21"><span class="id">E-Q21</span><div>[3] <b>(a)</b><pre class="calc"><code>(1) A B C  vs A B C       : C=3 S=0 D=0 I=0
+(2) D E F G vs D F G H    : D=D, E deleted, F=F, G=G, H inserted → C=3 S=0 D=1 I=1
+    (3 substitutions E→F, F→G, G→H would cost 3 > 2, so this is the minimum)
+(3) K L M  vs K           : C=1 S=0 D=2 I=0</code></pre>
+[3] <b>(b)</b><pre class="calc"><code>totals: C=7 S=0 D=3 I=1  N=10
+WER = (0+3+1)/10 = 40%      SER = 2/3 = 66.67%
+P = 7/(7+0+1) = 87.5%       R = 7/10 = 70%
+F1 = 2(0.875)(0.70)/(1.575) = 77.78%</code></pre>
+[2] <b>(c)</b> <b>Deletions</b> dominate (3 of 4 errors) with high precision — the Transformer's profile. Try the <b>blank penalty</b> (tuned on validation); a gloss LM with a length bonus β also counters deletions.</div></div>
+<div class="ans" id="a-e-q22"><span class="id">E-Q22</span><div>[2] <b>(a)</b> 90 / 2 = <b>45</b> frames; T<sub>out</sub> = ⌈⌈45/2⌉/2⌉ = ⌈23/2⌉ = <b>12</b>.<br>
+[2] <b>(b)</b> X Y Y Z Z: L = 5, repeated neighbours = 2 (Y,Y and Z,Z) → needs 7 ≤ 12 → <b>feasible</b>.<br>
+[2] <b>(c)</b><pre class="calc"><code>_ X _ _ Y _ Y Z _ _ Z _
+merge : _ X _ Y _ Y Z _ Z _
+drop _: X Y Y Z Z</code></pre>
+[2] <b>(d)</b><pre class="calc"><code>ln 0.60 = −0.511     ln 0.25 = −1.386
+b = 0.75: −0.511 − 0.75 = −1.261 &gt; −1.386 → blank still wins → no change
+(the gloss needs b &gt; 0.875, i.e. b = 1.0 on the 0.25 grid)</code></pre></div></div>
+<div class="ans" id="a-e-q23"><span class="id">E-Q23</span><div>[3] <b>(a)</b><pre class="calc"><code>P: −5.0 + 0.5(−4.0) + 2.0(3) = −5.0 − 2.0 + 6.0 = −1.00
+Q: −4.2 + 0.5(−3.0) + 2.0(2) = −4.2 − 1.5 + 4.0 = −1.70
+R: −6.5 + 0.5(−2.0) + 2.0(4) = −6.5 − 1.0 + 8.0 = +0.50  → R wins</code></pre>
+[1] <b>(b)</b> With α = β = 0 only the acoustic score counts: <b>Q</b> (−4.2) wins — the shortest output, which is why plain decoding tends to delete.</div></div>
+<div class="ans" id="a-e-q24"><span class="id">E-Q24</span><div>[1 each, max 5] (1) 27.25 uses a <b>gloss LM</b>, and under SI <b>every test sentence is in training</b>, which strongly favours the LM; the paper reports no LM. (2) The like-for-like number is <b>36.63</b> (10-model ensemble, no LM): 3.5 points better than CorrNet+ (40.10). (3) That is an <b>ensemble vs a single model</b>; our best single model without LM (42.07) is 2 points <i>behind</i> CorrNet+. (4) Single-model averages (45.45) still beat both paper pose models (MSLR-Pose 58.48, VIPL-SLP 69.10) and four of five RGB models. (5) The setups differ: paper end-to-end RGB on a 48 GB GPU vs our pose features on 6 GB; our test set is the official dev set. Fair conclusion: our pose ensemble <b>matches or slightly beats</b> the best paper model at a fraction of the compute.</div></div>
+</div></section></main><footer class="foot"><div class="wrap">
+<div class="inv"><h2>Ready for the full exam?</h2><a class="btn" href="index.html#exam">Take the 55-mark exam</a></div>
+<div class="links"><a href="index.html">Study guide</a><a href="answers.html">Answer key</a><a href="glossary.html">Glossary</a><a href="https://github.com/hamsaaboelghit/SignBridge-AI">Project repository</a></div>
+</div>
+<div class="wrap legal"><span>AI303 Neural Networks · SignBridge-AI study guide. Numbers from the project’s report, README and code; [paper] values from the Isharah-Selfie paper.</span><span>Charts drawn from the repository data. Engravings: “Hands showing the French sign language alphabet” (wood engraving, Wellcome V0016554) and “Hands showing the sign language alphabet” (line engraving, Wellcome V0016550), Wellcome Collection, CC BY 4.0, via Wikimedia Commons.</span></div>
+<div class="name" aria-hidden="true">SignBridge</div>
+</footer>
+<script src="app.js"></script></body></html>

@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SignBridge-AI · Glossary</title>
+<link rel="preload" href="fonts/gambarino.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css"></head><body>
+<header class="bar"><div class="wrap"><a class="mark" href="index.html">SignBridge-AI</a><nav aria-label="Study pages"><a href="index.html">Study guide</a><a href="answers.html">Answers</a><a href="glossary.html" aria-current="page">Glossary</a></nav>
+<a class="btn" href="pdf/SignBridge_AI_CheatSheet.pdf" download>Download PDF</a></div></header>
+<main><section class="chapter first" id="top">
+<header class="opener"><div class="wrap"><div class="head"><h2>Glossary</h2><p class="lead">Every key word of the project and of neural networks, for someone with no background in AI: what it means, and what it is in SignBridge-AI.</p></div>
+<ul class="inpart"><li><span class="cap">Groups</span></li><li><a href="#how-a-neural-network-learns-one-picture">How a neural network learns (one picture)</a></li><li><a href="#reading-shapes-like-b-t-d">Reading shapes like (B, T, D)</a></li><li><a href="#a-sign-language-and-the-task">A. Sign language and the task</a></li><li><a href="#b-data-splits-and-honest-testing">B. Data, splits and honest testing</a></li><li><a href="#c-turning-video-into-numbers-features">C. Turning video into numbers (features)</a></li><li><a href="#d-neural-network-basics">D. Neural-network basics</a></li><li><a href="#e-the-sequence-models">E. The sequence models</a></li><li><a href="#f-ctc-and-decoding">F. CTC and decoding</a></li><li><a href="#g-measuring-results">G. Measuring results</a></li><li><a href="#h-tools">H. Tools</a></li><li><a href="#i-future-work-terms">I. Future-work terms</a></li><li><a href="#the-ten-numbers-to-remember">The ten numbers to remember</a></li></ul></div></header>
+<div class="wrap body"><aside class="side"><div class="note ask"><span class="lbl">Sections</span><ul><li><a href="#the-whole-project-as-a-story-read-this-first" style="color:inherit">The whole project as a story (read this first)</a></li><li><a href="#how-a-neural-network-learns-one-picture" style="color:inherit">How a neural network learns (one picture)</a></li><li><a href="#reading-shapes-like-b-t-d" style="color:inherit">Reading shapes like (B, T, D)</a></li><li><a href="#a-sign-language-and-the-task" style="color:inherit">A. Sign language and the task</a></li><li><a href="#b-data-splits-and-honest-testing" style="color:inherit">B. Data, splits and honest testing</a></li><li><a href="#c-turning-video-into-numbers-features" style="color:inherit">C. Turning video into numbers (features)</a></li><li><a href="#d-neural-network-basics" style="color:inherit">D. Neural-network basics</a></li><li><a href="#e-the-sequence-models" style="color:inherit">E. The sequence models</a></li><li><a href="#f-ctc-and-decoding" style="color:inherit">F. CTC and decoding</a></li><li><a href="#g-measuring-results" style="color:inherit">G. Measuring results</a></li><li><a href="#h-tools" style="color:inherit">H. Tools</a></li><li><a href="#i-future-work-terms" style="color:inherit">I. Future-work terms</a></li><li><a href="#the-ten-numbers-to-remember" style="color:inherit">The ten numbers to remember</a></li></ul></div></aside>
+
+<h3 id="the-whole-project-as-a-story-read-this-first">The whole project as a story (read this first)</h3>
+<div class="note plain"><span class="lbl">In plain words</span>
+Imagine teaching a new assistant to "listen" to sign language videos and write down the signs. You cannot explain the rules of every sign, so instead you show the assistant <b>thousands of example videos with the correct list of signs</b>. At first it guesses randomly. After each guess it is told how wrong it was (the <b>loss</b>) and adjusts its internal knobs (the <b>weights</b>) a tiny bit so that next time it is less wrong. Repeating this thousands of times is <b>training</b>. A <b>neural network</b> is that assistant: a big calculation with millions of adjustable knobs.<br><br>
+To make the assistant's job easier, we don't show it raw video. We first use a ready-made tool (<b>MediaPipe</b>) to find the <b>positions of the body, hands and lips</b> in every frame, and we turn those positions into numbers that don't depend on the phone or the distance (<b>normalisation</b>). The network reads these numbers frame by frame, looks at short movements (<b>convolution</b>), then looks at the whole sentence (<b>Transformer</b> or <b>BiLSTM</b>), and at every moment says either "a sign called X is here" or "nothing new" (<b>blank</b>). The training method that lets it learn without being told <i>when</i> each sign happens is <b>CTC</b>. Finally we score it by counting its mistakes per sign (<b>WER</b>), always on <b>people it has never seen</b>.</div>
+
+<div class="photo-row wide"><figure class="photo"><img src="img/engraving-full.jpg" alt="Full engraved sheet of hands spelling the alphabet" width="1100" height="1425" loading="eager"><figcaption>Every letter, one hand shape: the simplest kind of sign recognition.</figcaption></figure><p>A computer cannot read these hands the way you do. It only sees numbers: pixel colours, or the positions of 87 points on the body. Everything in this glossary is about turning those numbers into the names of signs.</p></div><h3 id="how-a-neural-network-learns-one-picture">How a neural network learns (one picture)</h3>
+<figure class="plate">
+<svg width="680" height="150" viewBox="0 0 680 150" font-family="General Sans, Segoe UI, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0a0d14"/></marker></defs>
+<rect x="5" y="40" width="110" height="56" rx="6" fill="#fff" stroke="#0a0d14"/><text x="60" y="63" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0a0d14">Input</text><text x="60" y="80" text-anchor="middle" font-size="9.5" fill="#5b6475">numbers for a video</text>
+<line x1="117" y1="68" x2="153" y2="68" stroke="#0a0d14" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="155" y="40" width="130" height="56" rx="6" fill="#0a0d14"/><text x="220" y="63" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">Network</text><text x="220" y="80" text-anchor="middle" font-size="9.5" fill="#d6dcea">layers with weights</text>
+<line x1="287" y1="68" x2="323" y2="68" stroke="#0a0d14" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="325" y="40" width="110" height="56" rx="6" fill="#fff" stroke="#0a0d14"/><text x="380" y="63" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0a0d14">Prediction</text><text x="380" y="80" text-anchor="middle" font-size="9.5" fill="#5b6475">its guess of the signs</text>
+<line x1="437" y1="68" x2="473" y2="68" stroke="#0a0d14" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="475" y="40" width="110" height="56" rx="6" fill="#f5e1e2" stroke="#c8414a"/><text x="530" y="63" text-anchor="middle" font-size="11.5" font-weight="700" fill="#a3303a">Loss</text><text x="530" y="80" text-anchor="middle" font-size="9.5" fill="#5b6475">how wrong vs the truth</text>
+<text x="630" y="58" text-anchor="middle" font-size="9.5" fill="#5b6475">correct</text><text x="630" y="71" text-anchor="middle" font-size="9.5" fill="#5b6475">answer</text>
+<line x1="610" y1="68" x2="589" y2="68" stroke="#0a0d14" stroke-width="1.2" marker-end="url(#a)"/>
+<path d="M530,98 C530,138 220,138 220,100" fill="none" stroke="#13a08f" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#a)"/>
+<text x="375" y="146" text-anchor="middle" font-size="10" font-weight="700" fill="#13a08f">backpropagation + optimiser (Adam): nudge every weight to make the loss smaller · repeat for every batch, every epoch</text>
+<text x="5" y="22" font-size="11" font-weight="700" fill="#0a0d14">One training step</text>
+</svg>
+</figure>
+
+<h3 id="reading-shapes-like-b-t-d">Reading shapes like (B, T, D)</h3>
+<p>A <b>tensor</b> is just a table of numbers with several dimensions. The project writes its size as a list:</p>
+<table class="c" style="width:85%;margin:6px auto">
+<tr><th>Letter</th><th>Means</th><th>Example in our project</th></tr>
+<tr><td>B</td><td>batch size: how many videos are processed together</td><td>32</td></tr>
+<tr><td>T</td><td>time: number of frames (or reduced time steps)</td><td>41–633 frames; T/4 after pooling</td></tr>
+<tr><td>D</td><td>features: numbers describing one frame</td><td>176 (pose), 352 (with velocity), 1,280 (RGB), 256 (hidden)</td></tr>
+</table>
+<p>So <b>(32, 160, 176)</b> = 32 videos × 160 frames × 176 numbers per frame.</p>
+
+<!-- ======================= A ======================= -->
+<h3 id="a-sign-language-and-the-task">A. Sign language and the task</h3>
+<table class="g wide">
+<tr><th>Term</th><th>What it means (plain words)</th><th>In SignBridge-AI</th></tr>
+<tr><td>Sign language</td><td>A full language made with the hands, face and body. Not a word-by-word copy of spoken language.</td><td>Arabic Sign Language (ArSL).</td></tr>
+<tr><td>Gloss</td><td>The written name of one sign, used as its label.</td><td>960 different glosses, e.g. <span style="direction:rtl;unicode-bidi:isolate">اريد</span> "want".</td></tr>
+<tr><td>Gloss sequence</td><td>The list of signs in a sentence, in order.</td><td>What the system outputs for a video (about 4 glosses on average).</td></tr>
+<tr><td>Isolated SLR</td><td>Recognising one sign per video: a simple "which one?" question.</td><td>Not our task.</td></tr>
+<tr><td>CSLR</td><td>Continuous Sign Language Recognition: recognising all signs of a whole sentence in one video, without knowing where each starts.</td><td>Our task.</td></tr>
+<tr><td>Signer</td><td>The person signing in a video.</td><td>16 signers in the dataset; test signers 03, 05, 08.</td></tr>
+<tr><td>One-handed signing</td><td>Signing with one hand because the other holds the phone.</td><td>The main difficulty of the "selfie" dataset.</td></tr>
+<tr><td>Dataset</td><td>The collection of examples used to teach and test a model.</td><td>Isharah-Selfie: 8,997 videos, 12.5 h.</td></tr>
+<tr><td>Benchmark / baseline</td><td>A standard test, and a simple reference model or result that new ideas must beat.</td><td>Our own baseline is the plain pose BiLSTM (70.77 test WER); the paper's models (CorrNet+, TLP, MSLR-Pose, VIPL-SLP, SlowFastSign, Swin-MSTP, USTM) are the external baselines.</td></tr>
+<tr><td>Selfie video</td><td>A video the signer records of themselves with a hand-held phone.</td><td>Every video in Isharah-Selfie (256×256 .mp4).</td></tr>
+<tr><td>Like-for-like comparison</td><td>Comparing under the same conditions, so the difference is due only to the method.</td><td>Our no-LM number (36.63) vs the paper (which uses no LM).</td></tr>
+
+<tr><td>Protocol</td><td>The official rule for how the data is split and evaluated.</td><td>Signer-Independent (SI).</td></tr>
+<tr><td>Signer-independent (SI)</td><td>Test people are different from training people: checks the model learned the signs, not the people.</td><td>Mostly true; signer 08 is in both (found by the team).</td></tr>
+<tr><td>Unseen sentences (US)</td><td>Another protocol where test sentences are new.</td><td>Not used; suggested as future work.</td></tr>
+<tr><td>Annotation</td><td>The correct answer attached to each example by humans.</td><td>The gloss sequence of each video.</td></tr>
+<tr><td>Long tail / class imbalance</td><td>A few classes are very common, most are rare.</td><td>Top 10 glosses = 21.5% of all; 156 glosses seen &lt; 5 times.</td></tr>
+</table>
+
+<!-- ======================= B ======================= -->
+<h3 id="b-data-splits-and-honest-testing">B. Data, splits and honest testing</h3>
+<table class="g wide">
+<tr><th>Term</th><th>What it means (plain words)</th><th>In SignBridge-AI</th></tr>
+<tr><td>Training set</td><td>Examples the model learns from.</td><td>Official SI train, 5,997 videos (80%).</td></tr>
+<tr><td>Validation set</td><td>Examples kept aside to choose settings and stop training. Like practice exams.</td><td>The held-out fold of each of the 5 folds.</td></tr>
+<tr><td>Test set</td><td>Examples used only at the very end, once. Like the real exam.</td><td>Official SI dev, 1,500 videos (20%).</td></tr>
+<tr><td>Cross-validation (k-fold)</td><td>Split the training data into k parts; train k times, each time validating on a different part. Gives a fairer, averaged result.</td><td>5 folds → results given as mean ± std.</td></tr>
+<tr><td>Grouped by signer</td><td>All videos of one person go into the same part.</td><td>Validation signers are never in that fold's training data.</td></tr>
+<tr><td>Data leakage</td><td>Test information sneaking into training or choices, making results look better than they are.</td><td>Avoided by tuning only on validation.</td></tr>
+<tr><td>Mean ± std</td><td>The average and how much results vary (standard deviation).</td><td>e.g. 52.96 ± 5.56 over 5 fold models.</td></tr>
+<tr><td>Seed</td><td>A starting number for randomness, so a run can be repeated exactly.</td><td>42 (second run: seed 7).</td></tr>
+<tr><td>Reproducibility</td><td>Someone else can re-run the work and get the same numbers.</td><td>Saved configs, histories, locked package versions.</td></tr>
+<tr><td>Audit</td><td>Carefully checking the data against what its documentation claims.</td><td>Found missing test files, signer-08 overlap, the sentinel error.</td></tr>
+</table>
+
+<!-- ======================= C ======================= -->
+<h3 id="c-turning-video-into-numbers-features">C. Turning video into numbers (features)</h3>
+<table class="g wide">
+<tr><th>Term</th><th>What it means (plain words)</th><th>In SignBridge-AI</th></tr>
+<tr><td>Frame / fps</td><td>A video is a fast series of pictures (frames); fps = frames per second.</td><td>Videos are 30 or 60 fps; all resampled to 30.</td></tr>
+<tr><td>Resampling</td><td>Changing the frame rate, e.g. keeping every 2nd frame.</td><td>60 → 30 fps, so a sign has the same length everywhere.</td></tr>
+<tr><td>Feature</td><td>A number that describes something useful about the input.</td><td>176 numbers per frame for pose.</td></tr>
+<tr><td>Feature extraction</td><td>Computing features once from raw data.</td><td>Done once and cached in data/features/.</td></tr>
+<tr><td>Pose / keypoints / landmarks</td><td>The (x, y) positions of body joints, finger joints and lips found in an image.</td><td>87 points per frame.</td></tr>
+<tr><td>MediaPipe Holistic</td><td>A free Google tool that finds body, hand and face keypoints in images.</td><td>Provided the 87 points.</td></tr>
+<tr><td>Normalisation</td><td>Rescaling numbers to a common reference so they are comparable.</td><td>Origin = middle of the shoulders; unit = shoulder width.</td></tr>
+<tr><td>Hand-present flag</td><td>A 1/0 number that says whether a hand was found.</td><td>2 flags (left, right) per frame.</td></tr>
+<tr><td>Padding</td><td>Adding empty frames so videos of different lengths fit one batch; the model is told the true lengths.</td><td>Done per batch.</td></tr>
+<tr><td>RGB</td><td>The actual colour pixels of the video (Red, Green, Blue).</td><td>The second, abandoned input branch.</td></tr>
+<tr><td>CNN</td><td>Convolutional Neural Network: a network specialised for images.</td><td>EfficientNetB0.</td></tr>
+<tr><td>EfficientNetB0</td><td>A small, efficient image CNN.</td><td>Turns each frame into 1,280 numbers.</td></tr>
+<tr><td>ImageNet / pre-trained</td><td>A huge photo dataset; a "pre-trained" model has already learned from it.</td><td>EfficientNetB0 was pre-trained on ImageNet.</td></tr>
+<tr><td>Frozen</td><td>A part of the network whose weights are not changed during training.</td><td>EfficientNetB0 was frozen (6 GB GPU too small to train it).</td></tr>
+<tr><td>Transfer learning</td><td>Re-using knowledge a model learned on one task for another.</td><td>Using ImageNet features for sign videos (did not generalise).</td></tr>
+<tr><td>Global average pooling</td><td>Averaging a CNN's output map over the whole image to get one vector.</td><td>Gives EfficientNetB0's 1,280 numbers per frame.</td></tr>
+<tr><td>End-to-end training</td><td>Training the whole system, from raw pixels to output, at once.</td><td>What the paper's RGB models do (48 GB GPU); not possible on our 6 GB GPU.</td></tr>
+<tr><td>Mean-centring</td><td>Subtracting each video's average feature, to remove what stays constant (the person, the room).</td><td>Tried in the rgb_bilstm_center run; did not help.</td></tr>
+<tr><td>Velocity input</td><td>Adding the change from the previous frame (x<sub>t</sub> − x<sub>t−1</sub>) to every frame, so motion is visible directly.</td><td>176 → 352 numbers per frame.</td></tr>
+<tr><td>Canonical hand (dominant-hand mirroring)</td><td>If a signer uses the left hand most, flip the video left-right and swap the left/right points, so everyone looks right-handed.</td><td>Used in all improved models.</td></tr>
+<tr><td>"+ aug"</td><td>The project's short name for the three improvements together: pose augmentation + velocity + canonical hand.</td><td>BiLSTM + aug: 57.45; Transformer + aug: 52.96 test WER.</td></tr>
+<tr><td>Fusion</td><td>Combining two kinds of input.</td><td>Pose + RGB concatenated: 1,456 numbers; worse than pose alone.</td></tr>
+<tr><td>Shortcut learning</td><td>The model uses an easy but wrong clue instead of the real one.</td><td>RGB let it recognise the person/room, not the sign.</td></tr>
+</table>
+
+<!-- ======================= D ======================= -->
+<h3 id="d-neural-network-basics">D. Neural-network basics</h3>
+<table class="g wide">
+<tr><th>Term</th><th>What it means (plain words)</th><th>In SignBridge-AI</th></tr>
+<tr><td>Neural network</td><td>A big chain of simple calculations, loosely inspired by brain cells, whose behaviour is set by learned numbers.</td><td>The CSLR model (CSLRModel).</td></tr>
+<tr><td>Neuron</td><td>One unit: multiplies its inputs by weights, adds them with a bias, applies an activation.</td><td>256 per hidden layer.</td></tr>
+<tr><td>Weight / bias</td><td>The adjustable numbers ("knobs") the network learns.</td><td>2.58 M of them in the final Transformer.</td></tr>
+<tr><td>Parameters</td><td>All weights and biases; a measure of model size.</td><td>BiLSTM 3.82–3.87 M, Transformer 2.58 M.</td></tr>
+<tr><td>Layer</td><td>A group of neurons working at the same stage.</td><td>Dense, Conv1D, LSTM, attention layers.</td></tr>
+<tr><td>Dense (fully connected) layer</td><td>Every input is connected to every output.</td><td>Dense(256) at the start; Dense(961) at the end.</td></tr>
+<tr><td>Hidden size</td><td>How many numbers each layer uses inside the network.</td><td>256.</td></tr>
+<tr><td>Activation function</td><td>A simple non-linear function after a layer; without it, many layers would equal one.</td><td>ReLU, GELU.</td></tr>
+<tr><td>ReLU / GELU</td><td>ReLU: keep positive values, set negatives to 0. GELU: a smooth version.</td><td>ReLU in conv blocks; GELU in the Transformer FFN.</td></tr>
+<tr><td>Logits</td><td>The raw scores before turning them into probabilities.</td><td>961 logits per time step.</td></tr>
+<tr><td>Softmax</td><td>Turns scores into probabilities that add up to 1.</td><td>Used for decoding and ensembles.</td></tr>
+<tr><td>Log-probability</td><td>The logarithm of a probability (always ≤ 0); easier to add up.</td><td>The blank penalty subtracts b from it.</td></tr>
+<tr><td>Loss function</td><td>A single number saying how wrong the model is; training makes it smaller.</td><td>CTC loss.</td></tr>
+<tr><td>Gradient / backpropagation</td><td>How much each weight affects the loss; backprop computes this for all weights by going backwards through the network.</td><td>Done automatically by TensorFlow.</td></tr>
+<tr><td>Gradient clipping</td><td>Capping very large gradient steps so training does not blow up.</td><td>Norm 1.0.</td></tr>
+<tr><td>Optimiser (Adam)</td><td>The rule for updating weights from gradients. Adam adapts the step size for each weight.</td><td>Adam (AdamW tried for RGB).</td></tr>
+<tr><td>Learning rate</td><td>How big each update step is.</td><td>1e-3 (BiLSTM), 5e-4 (Transformer).</td></tr>
+<tr><td>Cosine decay</td><td>Slowly lowering the learning rate along a cosine curve.</td><td>Down to 5e-5.</td></tr>
+<tr><td>Batch</td><td>A small group of examples processed together for one update.</td><td>32 videos.</td></tr>
+<tr><td>Epoch</td><td>One full pass over the training data.</td><td>Up to 60 / 80; ≈70–110 s each.</td></tr>
+<tr><td>Hyper-parameter</td><td>A setting chosen by people, not learned (learning rate, layers, dropout, b, α, β).</td><td>Chosen on validation.</td></tr>
+<tr><td>Over-fitting</td><td>Memorising the training examples instead of learning the general rule; great on training, bad on new data.</td><td>Baseline BiLSTM and all RGB runs.</td></tr>
+<tr><td>Generalisation</td><td>Doing well on data never seen before.</td><td>The goal: unseen signers.</td></tr>
+<tr><td>Regularisation</td><td>Any trick that reduces over-fitting.</td><td>Dropout, augmentation, weight decay.</td></tr>
+<tr><td>Dropout</td><td>Randomly switching off some neurons during training so the network cannot rely on any single one.</td><td>0.1 on inputs, 0.3 in blocks.</td></tr>
+<tr><td>Weight decay / AdamW</td><td>Gently pulling all weights towards 0 at every step to reduce over-fitting; AdamW is Adam with weight decay.</td><td>Tried for the RGB model (rgb_bilstm_reg).</td></tr>
+<tr><td>Early stopping / patience</td><td>Stop training when validation stops improving for a number of epochs (patience).</td><td>Patience 12 / 15, on validation WER.</td></tr>
+<tr><td>Checkpoint</td><td>A saved copy of the weights during training.</td><td>Every epoch; --resume continues.</td></tr>
+<tr><td>Data augmentation</td><td>Creating varied copies of training examples (rotate, scale, speed up…) to get "more" data.</td><td>Rotation ±15°, scale, shift, speed.</td></tr>
+<tr><td>Batch normalisation (BN)</td><td>Rescales a layer's outputs using batch statistics so training is stable.</td><td>In each conv block.</td></tr>
+<tr><td>Layer normalisation (LN)</td><td>Same idea, but per example and time step instead of per batch.</td><td>At the input and inside the Transformer.</td></tr>
+<tr><td>Residual connection</td><td>Adding a layer's input to its output (h = h + f(h)) so information and gradients flow easily.</td><td>Around attention and the FFN.</td></tr>
+<tr><td>Inductive bias</td><td>The built-in assumptions of an architecture (e.g. "nearby frames matter").</td><td>Strong for conv/LSTM, weak for Transformer.</td></tr>
+<tr><td>GPU</td><td>A graphics chip that does many calculations in parallel; makes training fast.</td><td>NVIDIA RTX 4050, 6 GB.</td></tr>
+</table>
+
+<!-- ======================= E ======================= -->
+<h3 id="e-the-sequence-models">E. The sequence models</h3>
+<table class="g wide">
+<tr><th>Term</th><th>What it means (plain words)</th><th>In SignBridge-AI</th></tr>
+<tr><td>Sequence model / temporal model</td><td>A network that reads data in time order and uses context.</td><td>BiLSTM or Transformer.</td></tr>
+<tr><td>1D convolution (Conv1D)</td><td>A small window (kernel) that slides along time and detects short patterns.</td><td>Kernel size 5 = about 5 frames.</td></tr>
+<tr><td>Kernel</td><td>The small window of weights used by a convolution.</td><td>k = 5.</td></tr>
+<tr><td>Max-pooling</td><td>Keep only the biggest value of every pair: halves the length.</td><td>Twice → T/4.</td></tr>
+<tr><td>Downsampling</td><td>Making a sequence shorter.</td><td>T → T/4 (e.g. 200 → 50).</td></tr>
+<tr><td>RNN</td><td>Recurrent Neural Network: reads one step at a time and keeps a memory.</td><td>LSTM is a kind of RNN.</td></tr>
+<tr><td>LSTM</td><td>Long Short-Term Memory: an RNN with "gates" that decide what to remember and forget.</td><td>256 units.</td></tr>
+<tr><td>BiLSTM</td><td>Two LSTMs, one reading forwards and one backwards, so every step sees past and future.</td><td>The baseline: 2 layers, output 512.</td></tr>
+<tr><td>Transformer (encoder)</td><td>A network that uses attention to relate every time step to every other one at once.</td><td>The final model: 2 layers.</td></tr>
+<tr><td>Attention / self-attention</td><td>Each step looks at all steps and decides how much each matters to it.</td><td>Lets a sign use its neighbours on both sides.</td></tr>
+<tr><td>Multi-head attention</td><td>Several attentions in parallel, each free to focus on different relations.</td><td>4 heads.</td></tr>
+<tr><td>Feed-forward network (FFN)</td><td>Two dense layers applied to each step after attention.</td><td>Size 1,024, GELU.</td></tr>
+<tr><td>Positional encoding</td><td>Numbers added to tell attention the order of steps (attention alone ignores order).</td><td>Sinusoidal (sine/cosine waves).</td></tr>
+<tr><td>Pre-LN</td><td>LayerNorm placed before attention/FFN rather than after; trains more stably.</td><td>Used in our Transformer.</td></tr>
+<tr><td>Attention mask</td><td>Tells attention to ignore padded (empty) steps.</td><td>Built from the true lengths.</td></tr>
+<tr><td>Temporal convolution block / front end</td><td>The Conv1D + BN + ReLU + max-pool part before the sequence module.</td><td>2 blocks; gives locality and T/4.</td></tr>
+<tr><td>Sequence module</td><td>The swappable middle part that models the whole sentence.</td><td>BiLSTM or Transformer.</td></tr>
+<tr><td>GCN (graph convolution)</td><td>A network that works on a graph, e.g. the skeleton's joints and bones.</td><td>Used by the paper's VIPL-SLP; for us, future work on the hand skeleton.</td></tr>
+<tr><td>O(T²) cost</td><td>The work grows with the square of the length: double T → 4× work.</td><td>Why shortening T by 4 helps the Transformer.</td></tr>
+</table>
+
+<!-- ======================= F ======================= -->
+<h3 id="f-ctc-and-decoding">F. CTC and decoding</h3>
+<table class="g wide">
+<tr><th>Term</th><th>What it means (plain words)</th><th>In SignBridge-AI</th></tr>
+<tr><td>CTC</td><td>Connectionist Temporal Classification: a loss that trains sequence output without knowing which frame belongs to which label; it adds up all possible alignments.</td><td>The loss of every model.</td></tr>
+<tr><td>Alignment</td><td>A choice of which frames belong to which gloss.</td><td>Learned automatically by CTC.</td></tr>
+<tr><td>Blank</td><td>An extra CTC symbol meaning "no new sign here"; also separates repeated signs.</td><td>Output index 0.</td></tr>
+<tr><td>Spike</td><td>A gloss appears as a high probability for only 1–2 steps among blanks.</td><td>Why ensembles can fail.</td></tr>
+<tr><td>Collapse rule</td><td>Merge repeated symbols, then delete blanks.</td><td>_ A A _ B → A B.</td></tr>
+<tr><td>CTC feasibility</td><td>The output must have enough steps: at least L + number of repeated neighbours.</td><td>0 training videos were too short.</td></tr>
+<tr><td>Decoding</td><td>Turning the model's probabilities into a final answer.</td><td>Greedy or beam search.</td></tr>
+<tr><td>Greedy (best-path) decoding</td><td>Take the most likely symbol at each step, then collapse.</td><td>The default decoder.</td></tr>
+<tr><td>Beam search</td><td>Keep the several best partial answers at each step instead of only one.</td><td>CTC prefix beam search, beam 8.</td></tr>
+<tr><td>Blank penalty (b)</td><td>Subtract b from the blank's log-probability so the model outputs signs more readily.</td><td>b ≈ 1.75–2.5, tuned on validation; −7.5 WER points.</td></tr>
+<tr><td>Language model (LM)</td><td>A model of which words usually follow which.</td><td>Gloss bigram LM.</td></tr>
+<tr><td>Bigram</td><td>A pair of consecutive words; a bigram LM uses P(word | previous word).</td><td>Counted from the training glosses.</td></tr>
+<tr><td>Smoothing (add-k)</td><td>Add a small count k to every pair so unseen pairs don't get probability 0.</td><td>k = 0.1.</td></tr>
+<tr><td>α (LM weight) / β (length bonus)</td><td>α: how much to trust the LM. β: a reward per output gloss, to stop the decoder preferring short answers.</td><td>α = 0.5, β = 2.0.</td></tr>
+<tr><td>Grid search</td><td>Try every combination of a few values and keep the best (on validation).</td><td>b: 0–6 step 0.25; α × β: 6 × 4.</td></tr>
+<tr><td>Ensemble</td><td>Combine several models' outputs (here: average their probabilities).</td><td>5 or 10 Transformers.</td></tr>
+<tr><td>Frame-level vs sequence-level</td><td>Combining models per frame (average probabilities) vs combining their finished answers.</td><td>Frame-level averaging broke CTC across architectures (85.86).</td></tr>
+<tr><td>Median</td><td>The middle value of a sorted list.</td><td>The ensemble's b = 2.00 is the median of the 5 fold values.</td></tr>
+<tr><td>ROVER</td><td>Ensembling by voting on the final decoded sequences instead of averaging probabilities.</td><td>Future work.</td></tr>
+</table>
+
+<!-- ======================= G ======================= -->
+<h3 id="g-measuring-results">G. Measuring results</h3>
+<table class="g wide">
+<tr><th>Term</th><th>What it means (plain words)</th><th>In SignBridge-AI</th></tr>
+<tr><td>Levenshtein / edit distance</td><td>The smallest number of insert, delete and replace operations to turn one sequence into another.</td><td>Used to align prediction and truth.</td></tr>
+<tr><td>Substitution (S)</td><td>A wrong gloss in place of the right one.</td><td>BiLSTM's main error.</td></tr>
+<tr><td>Deletion (D)</td><td>A true gloss that was missed.</td><td>Transformer's main error (45%).</td></tr>
+<tr><td>Insertion (I)</td><td>An extra gloss that should not be there.</td><td>Rises with the blank penalty.</td></tr>
+<tr><td>WER</td><td>Word Error Rate = (S + D + I) / number of true glosses. Lower is better; can exceed 100%.</td><td>Main metric; final 27.25%.</td></tr>
+<tr><td>SER</td><td>Sentence Error Rate: share of sentences with at least one mistake.</td><td>Final 53.13%.</td></tr>
+<tr><td>Precision</td><td>Of the glosses the model wrote, the share that are right: C / (C + S + I).</td><td>Transformer 86%.</td></tr>
+<tr><td>Recall</td><td>Of the true glosses, the share the model found: C / N.</td><td>Transformer 49% → 79% at the end.</td></tr>
+<tr><td>F1</td><td>One number balancing precision and recall: 2PR / (P + R).</td><td>Final 82.15%.</td></tr>
+<tr><td>Corpus-level</td><td>Add up all errors over all sentences first, then divide.</td><td>How WER is computed.</td></tr>
+<tr><td>Inference time</td><td>How long the trained model takes to answer.</td><td>≈15 ms per video.</td></tr>
+<tr><td>Error profile</td><td>The mix of substitutions, deletions and insertions a model makes.</td><td>Decides which decoding fix helps (blank penalty fixes deletions).</td></tr>
+<tr><td>Error analysis</td><td>Breaking errors down (by signer, gloss frequency, sentence length) to understand them.</td><td>Seen signer 41.0 vs unseen 56–61 WER.</td></tr>
+<tr><td>Unit test</td><td>A small automatic check that a piece of code gives the known right answer.</td><td>tests/test_core.py (pytest).</td></tr>
+</table>
+
+<!-- ======================= H ======================= -->
+<h3 id="h-tools">H. Tools</h3>
+<table class="g wide">
+<tr><th>Term</th><th>What it means (plain words)</th><th>In SignBridge-AI</th></tr>
+<tr><td>Python</td><td>The programming language used.</td><td>3.12.</td></tr>
+<tr><td>TensorFlow / Keras</td><td>Google's library for building and training neural networks; Keras is its easy-to-use layer.</td><td>TF 2.21, Keras 3 (course requirement).</td></tr>
+<tr><td>NumPy / OpenCV</td><td>Libraries for number arrays / for reading video.</td><td>Feature extraction and decoding.</td></tr>
+<tr><td>Streamlit</td><td>A library for making simple web apps in Python.</td><td>The demo app (localhost:8501).</td></tr>
+<tr><td>WSL2</td><td>Windows Subsystem for Linux: runs Linux inside Windows.</td><td>Ubuntu, used for GPU training.</td></tr>
+<tr><td>CUDA</td><td>NVIDIA's software that lets programs use the GPU.</td><td>Installed via pip.</td></tr>
+<tr><td>TensorFlow Lite</td><td>A version of TensorFlow for phones.</td><td>Future deployment idea.</td></tr>
+<tr><td>Git / GitHub</td><td>Version control / the website hosting the code.</td><td>hamsaaboelghit/SignBridge-AI.</td></tr>
+</table>
+
+<h3 id="i-future-work-terms">I. Future-work terms</h3>
+<table class="g wide">
+<tr><th>Term</th><th>What it means (plain words)</th><th>In SignBridge-AI</th></tr>
+<tr><td>Hand crops</td><td>Cutting out small images of just the hands (found using the pose points) and feeding those to a CNN.</td><td>Would keep hand shape and drop the background.</td></tr>
+<tr><td>Signer-adversarial training</td><td>Training a second part to guess <i>who</i> is signing and punishing the main model when it succeeds, so features carry no identity.</td><td>Aimed at the 15–20 point unseen-signer gap.</td></tr>
+<tr><td>Keypoint dropout</td><td>Randomly hiding some keypoints during training.</td><td>Simulates missing hands.</td></tr>
+<tr><td>Gloss-to-text translation</td><td>Turning a gloss sequence into a grammatical sentence.</td><td>So hearing users get real Arabic sentences.</td></tr>
+</table>
+<h3 id="the-ten-numbers-to-remember">The ten numbers to remember</h3><div class="numbers"><div class=""><b>960 (+1)</b><span>glosses + the CTC blank</span></div><div class=""><b>87 → 176</b><span>keypoints → numbers per frame</span></div><div class=""><b>T/4</b><span>sequence length after the convolutions</span></div><div class=""><b>5 folds</b><span>grouped by signer</span></div><div class=""><b>2.58 M</b><span>parameters in the final Transformer</span></div><div class=""><b>70.77</b><span>baseline test WER</span></div><div class=""><b>52.96</b><span>Transformer + aug</span></div><div class=""><b>36.63</b><span>10-model ensemble, no LM</span></div><div class="us"><b>27.25</b><span>final system, with the LM</span></div><div class=""><b>40.10</b><span>the paper’s best (CorrNet+)</span></div></div>
+
+</div></section></main><footer class="foot"><div class="wrap">
+<div class="inv"><h2>Ready for the full exam?</h2><a class="btn" href="index.html#exam">Take the 55-mark exam</a></div>
+<div class="links"><a href="index.html">Study guide</a><a href="answers.html">Answer key</a><a href="glossary.html">Glossary</a><a href="https://github.com/hamsaaboelghit/SignBridge-AI">Project repository</a></div>
+</div>
+<div class="wrap legal"><span>AI303 Neural Networks · SignBridge-AI study guide. Numbers from the project’s report, README and code; [paper] values from the Isharah-Selfie paper.</span><span>Charts drawn from the repository data. Engravings: “Hands showing the French sign language alphabet” (wood engraving, Wellcome V0016554) and “Hands showing the sign language alphabet” (line engraving, Wellcome V0016550), Wellcome Collection, CC BY 4.0, via Wikimedia Commons.</span></div>
+<div class="name" aria-hidden="true">SignBridge</div>
+</footer>
+<script src="app.js"></script></body></html>
